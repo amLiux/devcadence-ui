@@ -128,10 +128,13 @@ Trade-offs:
 - Sessions are signed cookies, not server-side sessions. Logout clears the
   cookie; it cannot revoke a stolen token before it expires. Rotate
   `AUTH_SECRET` to invalidate every session at once.
-- In `hortus` mode, `/api/auth/login` is rate-limited per IP and per email.
-  Redis is required: if it is unavailable, login fails closed with 503. Behind a
-  reverse proxy, make sure it sets `X-Forwarded-For` or `X-Real-IP`; otherwise all
-  attempts share the `unknown` bucket.
+- In `hortus` mode, `/api/auth/login` is rate-limited per IP and per normalized
+  email. Redis is required: if it is unavailable, login fails closed with 503.
+  The client IP is the first `X-Forwarded-For` hop, falling back to `X-Real-IP`
+  and then `unknown`; those headers are trusted as-is. Keep the app port private
+  so only the reverse proxy can reach it. If the port is exposed directly, an
+  attacker can rotate the header to spread guesses across IP buckets; the
+  per-email bucket still applies.
 - In `AUTH_MODE=hortus`, the password transits the DevCadence server. Keep
   `AUTH_API_URL` private, use HTTPS, and prefer OIDC when the provider supports
-  it. Failed logins are not rate-limited either.
+  it.
