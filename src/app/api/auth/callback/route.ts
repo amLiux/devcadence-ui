@@ -29,6 +29,7 @@ import {
   sessionCookieOptions,
 } from "@/lib/auth/session";
 import { AuthLinkError, upsertIdentityUser } from "@/lib/auth/users";
+import type { LoginErrorCode } from "@/lib/auth/login-errors";
 
 function clearTransaction(response: NextResponse): void {
   response.cookies.set(TRANSACTION_COOKIE, "", { path: "/api/auth", maxAge: 0 });
@@ -49,7 +50,7 @@ function logoutRedirect(request: Request): NextResponse {
   return response;
 }
 
-function failure(request: Request, code: string): NextResponse {
+function failure(request: Request, code: LoginErrorCode): NextResponse {
   const response = NextResponse.redirect(new URL(`/login?error=${code}`, request.url));
   clearTransaction(response);
   return response;

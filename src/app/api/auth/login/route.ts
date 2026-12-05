@@ -20,6 +20,7 @@ import {
   profileFromHortus,
 } from "@/lib/auth/hortus";
 import { safeReturnTo } from "@/lib/auth/navigation";
+import type { LoginErrorCode } from "@/lib/auth/login-errors";
 import { buildAuthorizeUrl, getDiscovery } from "@/lib/auth/oidc";
 import { createPkcePair } from "@/lib/auth/pkce";
 import {
@@ -41,7 +42,12 @@ function wantsHtml(request: Request): boolean {
   return request.headers.get("accept")?.includes("text/html") ?? false;
 }
 
-function loginUrl(request: Request, code: string, next: string, retryAfter?: number): URL {
+function loginUrl(
+  request: Request,
+  code: LoginErrorCode,
+  next: string,
+  retryAfter?: number,
+): URL {
   const url = new URL("/login", request.url);
   url.searchParams.set("error", code);
   if (next !== "/") url.searchParams.set("next", next);
@@ -49,7 +55,7 @@ function loginUrl(request: Request, code: string, next: string, retryAfter?: num
   return url;
 }
 
-function loginError(request: Request, code: string, next: string): NextResponse {
+function loginError(request: Request, code: LoginErrorCode, next: string): NextResponse {
   return NextResponse.redirect(loginUrl(request, code, next));
 }
 
