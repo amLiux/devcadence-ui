@@ -1,7 +1,8 @@
 import { Queue } from "bullmq";
+import { getRedisUrl } from "@/lib/redis/client";
 
 export const QUEUE_NAME = "workflow-execution";
-export const QUEUE_CONNECTION = { url: process.env.REDIS_URL || "redis://localhost:6379" };
+export const QUEUE_CONNECTION = { url: getRedisUrl() };
 
 export interface WorkflowJobData {
   workflowId: string;
