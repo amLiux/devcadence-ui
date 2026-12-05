@@ -1,15 +1,23 @@
 import { createHash } from "crypto";
 import { Queue } from "bullmq";
 import { prisma } from "@/lib/db";
+import { getRedisUrl } from "@/lib/redis/client";
 import { parseWorkflowVariables } from "@/lib/workflows/variables";
 import { resolveTriggerMetadata } from "@/lib/workflows/trigger-metadata";
 import type { EditorNode } from "@/lib/types";
 
 const QUEUE_NAME = "workflow-execution";
-const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
 
-const connection = { url: REDIS_URL };
-const queue = new Queue(QUEUE_NAME, { connection });
+let queue: Queue | null = null;
+
+/**
+ * Lazily creates the queue. Importing this module must not open a Redis
+ * connection: route handlers and tests import it without running a scheduler.
+ */
+function getQueue(): Queue {
+  if (!queue) queue = new Queue(QUEUE_NAME, { connection: { url: getRedisUrl() } });
+  return queue;
+}
 
 interface ScheduleTrigger {
   type: "schedule";
@@ -138,11 +146,11 @@ function jobData(workflowId: string, trigger: TriggerConfig): Record<string, unk
 }
 
 export async function registerSchedule(name: string, workflowId: string, trigger: TriggerConfig): Promise<void> {
-  const existing = await queue.getRepeatableJobs();
+  const existing = await getQueue().getRepeatableJobs();
   const already = existing.some((j) => j.name === name && j.pattern === trigger.cron);
   if (already) return;
 
-  await queue.add(
+  await getQueue().add(
     name,
     jobData(workflowId, trigger),
     {
@@ -152,7 +160,7 @@ export async function registerSchedule(name: string, workflowId: string, trigger
 }
 
 export async function unregisterSchedule(workflowId: string): Promise<void> {
-  const existing = await queue.getRepeatableJobs();
+  const existing = await getQueue().getRepeatableJobs();
   for (const job of existing) {
     if (!job.name) continue;
     if (
@@ -162,7 +170,7 @@ export async function unregisterSchedule(workflowId: string): Promise<void> {
       job.name.startsWith(`calendar-listen:${workflowId}:`)
     ) {
       if (job.pattern) {
-        await queue.removeRepeatable(job.name, { pattern: job.pattern });
+        await getQueue().removeRepeatable(job.name, { pattern: job.pattern });
       }
     }
   }
@@ -184,13 +192,13 @@ export async function syncSchedules(): Promise<void> {
     }
   }
 
-  const existing = await queue.getRepeatableJobs();
+  const existing = await getQueue().getRepeatableJobs();
   for (const job of existing) {
     if (!job.name) continue;
     const wanted = desired.get(job.name);
     if (!wanted || job.pattern !== wanted.cron) {
       if (job.pattern) {
-        await queue.removeRepeatable(job.name, { pattern: job.pattern });
+        await getQueue().removeRepeatable(job.name, { pattern: job.pattern });
       }
     }
   }
