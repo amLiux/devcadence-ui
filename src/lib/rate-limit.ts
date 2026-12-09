@@ -1,6 +1,5 @@
-import Redis from "ioredis";
-
-const REDIS_URL = process.env.REDIS_URL || "redis://localhost:6379";
+import { createRedisClient } from "@/lib/redis/client";
+import { consumeSlidingWindow } from "@/lib/redis/sliding-window";
 
 interface RateLimitConfig {
   requests?: number;
@@ -31,7 +30,7 @@ function checkMemoryRateLimit(key: string, limit: number, windowMs: number): Rat
 }
 
 async function checkRedisRateLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
-  const redis = new Redis(REDIS_URL, { lazyConnect: true, connectTimeout: 1000 });
+  const redis = createRedisClient();
   try {
     await redis.connect();
   } catch {
@@ -39,26 +38,7 @@ async function checkRedisRateLimit(key: string, limit: number, windowMs: number)
   }
 
   try {
-    const now = Date.now();
-    const windowStart = now - windowMs;
-    const redisKey = `ratelimit:${key}`;
-
-    const pipeline = redis.pipeline();
-    pipeline.zremrangebyscore(redisKey, 0, windowStart);
-    pipeline.zcard(redisKey);
-    const pipelineResults = await pipeline.exec();
-    const current = (pipelineResults?.[1]?.[1] as number | undefined) ?? 0;
-
-    if (current < limit) {
-      await redis.zadd(redisKey, now, `${now}:${Math.random().toString(36).slice(2)}`);
-      await redis.pexpire(redisKey, windowMs);
-      return { allowed: true };
-    }
-
-    const oldestResult = await redis.zrange(redisKey, 0, 0, "WITHSCORES");
-    const oldestTs = parseInt(oldestResult[1] || "0", 10);
-    const retryAfter = Math.max(1, Math.ceil((oldestTs + windowMs - now) / 1000));
-    return { allowed: false, retryAfter };
+    return await consumeSlidingWindow(redis, `ratelimit:${key}`, limit, windowMs);
   } catch {
     return checkMemoryRateLimit(key, limit, windowMs);
   } finally {
