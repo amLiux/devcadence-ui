@@ -1,8 +1,7 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { JsonField } from "@/components/composed/json-field";
+import { ExpressionField } from "../expression-field";
 import type { NodeSettingsProps } from "../types";
 import { InheritedDataPanel } from "./inherited-data-panel";
 import { InheritedDataPanelDisabled } from "./inherited-data-panel-disabled";
@@ -21,15 +20,12 @@ export function ConditionalSettings({
         ) : (
           <InheritedDataPanelDisabled />
         ))}
-      <div className="space-y-1.5">
-        <Label className="text-xs">Condition</Label>
-        <Input
-          className="h-8 text-xs"
-          placeholder="previousStep.status >= 400"
-          value={meta.expression || ""}
-          onChange={(event) => handleChange("expression", event.target.value)}
-        />
-      </div>
+      <ExpressionField
+        label="Condition"
+        value={meta.expression || ""}
+        onChange={(value) => handleChange("expression", value)}
+        placeholder="previousStep.status >= 400"
+      />
       <p className="text-[10px] text-muted-foreground">
         Returns <code className="bg-muted px-1 rounded">true</code> or{" "}
         <code className="bg-muted px-1 rounded">false</code>. Connect the{" "}

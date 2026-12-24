@@ -191,12 +191,15 @@ export function EditorProvider({
   const isUndoRedo = useRef(false);
 
   const needsReusableWorkflows = useMemo(
-    () => editor.elements.some((node) => node.data.title === "Call Workflow"),
+    () =>
+      editor.elements.some(
+        (node) => node.data.title === "Call Workflow" || node.data.title === "For Each",
+      ),
     [editor.elements],
   );
 
-  // The picker and the node cards share this list. Only fetched when the canvas
-  // actually has a Call Workflow node, and cached for a minute.
+  // The pickers and node cards share this list. Only fetched when the canvas
+  // has a node that targets a reusable workflow, and cached for a minute.
   useEffect(() => {
     if (!needsReusableWorkflows) return;
     let cancelled = false;

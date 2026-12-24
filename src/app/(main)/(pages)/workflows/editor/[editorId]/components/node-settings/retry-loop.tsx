@@ -3,6 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { JsonField } from "@/components/composed/json-field";
+import { ExpressionField } from "./expression-field";
 import { InheritedDataPanel, InheritedDataPanelDisabled } from "./expression-nodes";
 import type { NodeSettingsProps } from "./types";
 
@@ -96,20 +97,17 @@ export function RetryLoopSettings({
             />
           </div>
         </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs">Condition (expression)</Label>
-          <Input
-            className="h-8 text-xs font-mono"
-            placeholder="response.status === 200 && response.body.done === true"
-            value={meta.condition || ""}
-            onChange={(e) => handleChange("condition", e.target.value)}
-          />
-          <p className="text-[10px] text-muted-foreground">
-            Must evaluate to true to stop retrying. Access response via{" "}
-            <code className="bg-muted px-1 rounded">response.status</code> and{" "}
-            <code className="bg-muted px-1 rounded">response.body</code>.
-          </p>
-        </div>
+        <ExpressionField
+          label="Condition (expression)"
+          value={meta.condition || ""}
+          onChange={(value) => handleChange("condition", value)}
+          placeholder="response.status === 200 && response.body.done === true"
+        />
+        <p className="text-[10px] text-muted-foreground">
+          Must evaluate to true to stop retrying. Access response via{" "}
+          <code className="bg-muted px-1 rounded">response.status</code> and{" "}
+          <code className="bg-muted px-1 rounded">response.body</code>.
+        </p>
         <div className="space-y-1.5">
           <Label className="text-xs">On Failure (after retries exhausted)</Label>
           <select

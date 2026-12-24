@@ -28,6 +28,30 @@ describe("summarizeNode — expressions", () => {
   });
 });
 
+describe("summarizeNode — Run JavaScript", () => {
+  it("shows the number of non-empty lines and the output name", () => {
+    const code = "const items = previousStep.items;\n\nreturn items.filter(Boolean);";
+    expect(summarizeNode({ code, outputName: "cleaned" }, "Run JavaScript")).toBe(
+      "JavaScript · 2 lines → cleaned",
+    );
+  });
+
+  it("uses the singular for one-line scripts", () => {
+    expect(summarizeNode({ code: "return previousStep.items;" }, "Run JavaScript")).toBe(
+      "JavaScript · 1 line",
+    );
+  });
+
+  it("returns null for empty code without an output name", () => {
+    expect(summarizeNode({}, "Run JavaScript")).toBeNull();
+    expect(summarizeNode({ code: "  \n " }, "Run JavaScript")).toBeNull();
+  });
+
+  it("shows only the output name when code is empty", () => {
+    expect(summarizeNode({ code: "", outputName: "cleaned" }, "Run JavaScript")).toBe("cleaned");
+  });
+});
+
 describe("summarizeNode — Call Workflow", () => {
   it("prefers the stored workflow name", () => {
     expect(
@@ -268,6 +292,7 @@ describe("summarizeNode — edge cases", () => {
     const titles = [
       "Conditional",
       "Transform Data",
+      "Run JavaScript",
       "Call Workflow",
       "HTTP Request",
       "Send Slack Message",

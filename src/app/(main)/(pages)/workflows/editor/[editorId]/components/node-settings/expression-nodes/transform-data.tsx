@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { JsonField } from "@/components/composed/json-field";
+import { ExpressionField } from "../expression-field";
 import type { NodeSettingsProps } from "../types";
 import { InheritedDataPanel } from "./inherited-data-panel";
 import { InheritedDataPanelDisabled } from "./inherited-data-panel-disabled";
@@ -25,15 +26,12 @@ export function TransformDataSettings({
         ) : (
           <InheritedDataPanelDisabled />
         ))}
-      <div className="space-y-1.5">
-        <Label className="text-xs">Expression</Label>
-        <Input
-          className="h-8 text-xs font-mono"
-          placeholder="previousStep.rows.map(r => r.name)"
-          value={meta.expression || ""}
-          onChange={(event) => handleChange("expression", event.target.value)}
-        />
-      </div>
+      <ExpressionField
+        label="Expression"
+        value={meta.expression || ""}
+        onChange={(value) => handleChange("expression", value)}
+        placeholder="previousStep.rows.map(r => r.name)"
+      />
       <p className="text-[10px] text-muted-foreground">
         Use <code className="bg-muted px-1 rounded">previousStep</code> to access the parent
         node&apos;s output. Chain deeper with{" "}

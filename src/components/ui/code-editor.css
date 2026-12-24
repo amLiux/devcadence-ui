@@ -1,0 +1,5 @@
+.code-editor-wrapper .token.punctuation,
+.code-editor-wrapper .token.operator {
+  color: inherit !important;
+  background: transparent !important;
+}

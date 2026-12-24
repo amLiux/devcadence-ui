@@ -9,7 +9,6 @@ import type { LogEntry, NodeHandlerResult } from "./types";
 
 const DEFAULT_MAX_ITEMS = 25;
 const HARD_MAX_ITEMS = 100;
-const SUB_WORKFLOW_TIMEOUT_MS = 60_000;
 
 type OnError = "abort" | "continue" | "skip";
 
@@ -148,21 +147,11 @@ async function runSubWorkflowItem({
   workflowId: string;
   input: Record<string, unknown>;
 }): Promise<unknown> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  const response = await fetch(`${baseUrl}/api/workflows/execute-sub-workflow`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ workflowId, input }),
-    signal: AbortSignal.timeout(SUB_WORKFLOW_TIMEOUT_MS),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Unknown error" }));
-    throw new Error(error.error || response.statusText || `HTTP ${response.status}`);
-  }
-
-  const result = await response.json();
-  return result.output ?? result;
+  // Lazy import breaks the handler -> executor -> run-graph -> execute-node cycle.
+  const { executeSubWorkflow } = await import("@/lib/workflows/execute-sub-workflow");
+  const result = await executeSubWorkflow({ workflowId, input });
+  if (!result.success) throw new Error(result.error || "Sub-workflow failed");
+  return result.output ?? null;
 }
 
 interface ItemOutcome {

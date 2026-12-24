@@ -43,6 +43,12 @@ export const actionNodes: NodeCardDef[] = [
   },
   {
     type: "Action",
+    title: "Run JavaScript",
+    description: "Run multi-step JavaScript and return a value",
+    category: "Core",
+  },
+  {
+    type: "Action",
     title: "Build JSON",
     description: "Build a JSON object from fields",
     category: "Core",

@@ -2,11 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { handleForEach } from "./for-each";
 import type { ContextStep } from "@/lib/workflow-context";
 
-const fetchMock = vi.fn();
+const mocks = vi.hoisted(() => ({ executeSubWorkflow: vi.fn() }));
+
+vi.mock("@/lib/workflows/execute-sub-workflow", () => ({
+  executeSubWorkflow: mocks.executeSubWorkflow,
+}));
 
 beforeEach(() => {
-  fetchMock.mockReset();
-  vi.stubGlobal("fetch", fetchMock);
+  mocks.executeSubWorkflow.mockReset();
 });
 
 afterEach(() => {
@@ -22,18 +25,12 @@ function chainWithItems(items: unknown[]): ContextStep {
   };
 }
 
-function okResponse(output: unknown) {
-  return new Response(JSON.stringify({ output }), {
-    status: 200,
-    headers: { "content-type": "application/json" },
-  });
+function okResult(output: unknown) {
+  return { success: true, status: 200, output, runId: "run-1", debugLogs: [] };
 }
 
-function failResponse(message = "boom") {
-  return new Response(JSON.stringify({ error: message }), {
-    status: 500,
-    headers: { "content-type": "application/json" },
-  });
+function failResult(message = "boom") {
+  return { success: false, status: 500, error: message };
 }
 
 describe("handleForEach", () => {
@@ -56,23 +53,28 @@ describe("handleForEach", () => {
     expect(result.message).toBe("The items expression did not return an array");
   });
 
-  it("runs the sub-workflow once per item with loop.item and loop.index", async () => {
-    fetchMock
-      .mockResolvedValueOnce(okResponse({ doubled: 2 }))
-      .mockResolvedValueOnce(okResponse({ doubled: 4 }));
+  it("runs the sub-workflow once per item with loop.item and loop.index in-process", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    mocks.executeSubWorkflow
+      .mockResolvedValueOnce(okResult({ doubled: 2 }))
+      .mockResolvedValueOnce(okResult({ doubled: 4 }));
 
     const result = await handleForEach(
       { workflowId: "wf-1", items: "previousStep.items" },
       chainWithItems([1, 2]),
     );
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[0][1].body).toBe(
-      JSON.stringify({ workflowId: "wf-1", input: { loop: { item: 1, index: 0 } } }),
-    );
-    expect(fetchMock.mock.calls[1][1].body).toBe(
-      JSON.stringify({ workflowId: "wf-1", input: { loop: { item: 2, index: 1 } } }),
-    );
+    expect(mocks.executeSubWorkflow).toHaveBeenCalledTimes(2);
+    expect(mocks.executeSubWorkflow).toHaveBeenNthCalledWith(1, {
+      workflowId: "wf-1",
+      input: { loop: { item: 1, index: 0 } },
+    });
+    expect(mocks.executeSubWorkflow).toHaveBeenNthCalledWith(2, {
+      workflowId: "wf-1",
+      input: { loop: { item: 2, index: 1 } },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(result.success).toBe(true);
     expect(result.data).toEqual({
       results: [
@@ -87,7 +89,7 @@ describe("handleForEach", () => {
   });
 
   it("accepts a template expression", async () => {
-    fetchMock.mockResolvedValue(okResponse({ ok: true }));
+    mocks.executeSubWorkflow.mockResolvedValue(okResult({ ok: true }));
 
     const result = await handleForEach(
       { workflowId: "wf-1", items: "{{previousStep.items}}" },
@@ -95,11 +97,11 @@ describe("handleForEach", () => {
     );
 
     expect(result.success).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.executeSubWorkflow).toHaveBeenCalledTimes(1);
   });
 
   it("merges extra input and supports custom item/index names", async () => {
-    fetchMock.mockResolvedValue(okResponse({ ok: true }));
+    mocks.executeSubWorkflow.mockResolvedValue(okResult({ ok: true }));
 
     await handleForEach(
       {
@@ -112,12 +114,10 @@ describe("handleForEach", () => {
       chainWithItems(["T-1"]),
     );
 
-    expect(fetchMock.mock.calls[0][1].body).toBe(
-      JSON.stringify({
-        workflowId: "wf-1",
-        input: { loop: { ticket: "T-1", position: 0 }, team: "platform" },
-      }),
-    );
+    expect(mocks.executeSubWorkflow).toHaveBeenCalledWith({
+      workflowId: "wf-1",
+      input: { loop: { ticket: "T-1", position: 0 }, team: "platform" },
+    });
   });
 
   it("fails instead of silently dropping items above the limit", async () => {
@@ -128,13 +128,13 @@ describe("handleForEach", () => {
 
     expect(result.success).toBe(false);
     expect(result.message).toContain("above the limit of 2");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.executeSubWorkflow).not.toHaveBeenCalled();
   });
 
   it("records failures and continues when configured", async () => {
-    fetchMock
-      .mockResolvedValueOnce(failResponse("item exploded"))
-      .mockResolvedValueOnce(okResponse({ ok: true }));
+    mocks.executeSubWorkflow
+      .mockResolvedValueOnce(failResult("item exploded"))
+      .mockResolvedValueOnce(okResult({ ok: true }));
 
     const result = await handleForEach(
       { workflowId: "wf-1", items: "previousStep.items", onError: "continue" },
@@ -150,10 +150,33 @@ describe("handleForEach", () => {
     });
   });
 
+  it("treats a failed child run as a failed item", async () => {
+    mocks.executeSubWorkflow.mockResolvedValue({
+      success: false,
+      status: 200,
+      error: "Send Slack Message: channel_not_found",
+      runId: "run-2",
+      debugLogs: [],
+    });
+
+    const result = await handleForEach(
+      { workflowId: "wf-1", items: "previousStep.items", onError: "continue" },
+      chainWithItems([1]),
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.data).toMatchObject({ count: 1, succeeded: 0, failed: 1, skipped: 0 });
+    expect(result.data.results[0]).toEqual({
+      index: 0,
+      ok: false,
+      error: "Send Slack Message: channel_not_found",
+    });
+  });
+
   it("skips failed items when configured", async () => {
-    fetchMock
-      .mockResolvedValueOnce(failResponse("skip me"))
-      .mockResolvedValueOnce(okResponse({ ok: true }));
+    mocks.executeSubWorkflow
+      .mockResolvedValueOnce(failResult("skip me"))
+      .mockResolvedValueOnce(okResult({ ok: true }));
 
     const result = await handleForEach(
       { workflowId: "wf-1", items: "previousStep.items", onError: "skip" },
@@ -166,7 +189,7 @@ describe("handleForEach", () => {
   });
 
   it("aborts on the first failure when configured", async () => {
-    fetchMock.mockResolvedValue(failResponse("abort me"));
+    mocks.executeSubWorkflow.mockResolvedValue(failResult("abort me"));
 
     const result = await handleForEach(
       { workflowId: "wf-1", items: "previousStep.items", onError: "abort" },
@@ -175,7 +198,7 @@ describe("handleForEach", () => {
 
     expect(result.success).toBe(false);
     expect(result.message).toContain("aborted at item 1/2");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(mocks.executeSubWorkflow).toHaveBeenCalledTimes(1);
   });
 
   it("returns an empty result for an empty array", async () => {
@@ -186,11 +209,11 @@ describe("handleForEach", () => {
 
     expect(result.success).toBe(true);
     expect(result.data).toMatchObject({ results: [], count: 0 });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.executeSubWorkflow).not.toHaveBeenCalled();
   });
 
   it("wraps the result in the configured output name", async () => {
-    fetchMock.mockResolvedValue(okResponse({ ok: true }));
+    mocks.executeSubWorkflow.mockResolvedValue(okResult({ ok: true }));
 
     const result = await handleForEach(
       { workflowId: "wf-1", items: "previousStep.items", outputName: "batch" },

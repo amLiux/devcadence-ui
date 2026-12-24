@@ -219,6 +219,23 @@ const NODE_DOCS: NodeDoc[] = [
     provider: "None",
   },
   {
+    title: "Run JavaScript",
+    icon: <Code2 className="h-4 w-4 text-emerald-500" />,
+    color: "border-emerald-500/30",
+    description: "Runs a JavaScript function body with full control flow and returns a value. Use for multi-step deterministic transforms.",
+    requires: "A parent node (receives its output as previousStep)",
+    settings: [
+      { key: "code", desc: "JavaScript function body. Access parent output via previousStep or named ancestor outputs, and return a value with return." },
+      { key: "outputName", desc: "Optional name for downstream references." },
+    ],
+    examples: [
+      "const items = previousStep.items.filter(i => i.link);\nreturn items.map(i => i.title);",
+      "return previousStep.rows.map(r => ({ id: r.id, label: r.name }));",
+    ],
+    category: "Actions",
+    provider: "None",
+  },
+  {
     title: "Build JSON",
     icon: <Code2 className="h-4 w-4 text-slate-500" />,
     color: "border-slate-500/30",

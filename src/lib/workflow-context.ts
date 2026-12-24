@@ -127,6 +127,25 @@ export function evaluateExpression(expression: string, input: any): any {
 }
 
 /**
+ * Run a user-supplied JavaScript function body with the same bindings as
+ * evaluateExpression. The script must return a value with `return`.
+ * Used by Run JavaScript nodes for multi-statement deterministic logic.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function evaluateCode(code: string, input: any): any {
+  // The code runs inside a nested block so local declarations can shadow
+  // named ancestor outputs (e.g. `const candidates = ...`) without a
+  // "Identifier has already been declared" syntax error.
+  if (!input || typeof input !== "object") {
+    const fn = new Function("previousStep", `{\n${code}\n}`);
+    return fn(input);
+  }
+  const keys = Object.keys(input);
+  const fn = new Function(`const {${keys.join(", ")}} = arguments[0];\n{\n${code}\n}`);
+  return fn(input);
+}
+
+/**
  * Resolve {{expression}} template variables in a string.
  * Uses the same expression engine as Transform Data / Conditional nodes.
  * e.g. "Hello {{previousStep.name}}" → "Hello World"

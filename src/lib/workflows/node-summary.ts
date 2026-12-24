@@ -105,6 +105,13 @@ const SUMMARIZERS: Record<string, Summarizer> = {
     return withOutput(expression || null, meta);
   },
 
+  "Run JavaScript": (meta) => {
+    const code = meta.code?.trim();
+    if (!code) return withOutput(null, meta);
+    const lines = code.split(/\r?\n/).filter((line) => line.trim()).length;
+    return withOutput(`JavaScript · ${lines} ${lines === 1 ? "line" : "lines"}`, meta);
+  },
+
   "Call Workflow": (meta, options) => {
     const workflowId = collapse(meta.workflowId);
     const name =

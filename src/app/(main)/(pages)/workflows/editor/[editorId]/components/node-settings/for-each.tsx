@@ -3,6 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { JsonField } from "@/components/composed/json-field";
+import { ExpressionField } from "./expression-field";
 import { InheritedDataPanel, InheritedDataPanelDisabled } from "./expression-nodes";
 import { WorkflowPicker } from "./workflow-picker";
 import type { NodeSettingsProps } from "./types";
@@ -36,20 +37,19 @@ export function ForEachSettings({
         onChange={(workflowId, workflowName) => setMeta({ workflowId, workflowName })}
       />
 
-      <div className="space-y-1.5">
-        <Label className="text-xs">Items expression</Label>
-        <Input
-          className="h-8 text-xs font-mono"
-          placeholder="previousStep.items"
-          value={meta.items || ""}
-          onChange={(event) => handleChange("items", event.target.value)}
-        />
-        <p className="text-[10px] text-muted-foreground">
-          Must return an array. Use{" "}
-          <code className="bg-muted px-1 rounded">previousStep.items</code> or{" "}
-          <code className="bg-muted px-1 rounded">{"{{previousStep.items}}"}</code>.
-        </p>
-      </div>
+      <ExpressionField
+        label="Items expression"
+        value={meta.items || ""}
+        onChange={(value) => handleChange("items", value)}
+        placeholder="previousStep.items"
+        hint={
+          <>
+            Must return an array. Use{" "}
+            <code className="bg-muted px-1 rounded">previousStep.items</code> or{" "}
+            <code className="bg-muted px-1 rounded">{"{{previousStep.items}}"}</code>.
+          </>
+        }
+      />
 
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1.5">
