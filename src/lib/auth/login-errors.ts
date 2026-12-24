@@ -18,6 +18,7 @@ export const LOGIN_ERROR_CODES = [
   "invalid",
   "backend",
   "rate",
+  "expired",
 ] as const;
 
 export type LoginErrorCode = (typeof LOGIN_ERROR_CODES)[number];
@@ -33,6 +34,7 @@ const MESSAGES: Record<LoginErrorCode, string> = {
   invalid: "Invalid email or password.",
   backend: "The authentication service is unavailable. Please try again.",
   rate: "Too many sign-in attempts. Try again in a few minutes.",
+  expired: "Your session expired. Sign in again to continue.",
 };
 
 /** True for codes the routes actually emit, so the page never renders raw input. */

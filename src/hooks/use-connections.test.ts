@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
+import { redirectToLogin } from "@/lib/auth/session-client";
 import { invalidateConnections, useConnections } from "./use-connections";
+
+vi.mock("@/lib/auth/session-client", () => ({
+  redirectToLogin: vi.fn(() => true),
+}));
 
 function connection(id: string, type: string) {
   return { id, type, name: id, description: "", config: {}, createdAt: "", updatedAt: "" };
@@ -10,6 +15,7 @@ beforeEach(() => {
   invalidateConnections();
   invalidateConnections("Google");
   vi.unstubAllGlobals();
+  vi.clearAllMocks();
 });
 
 describe("useConnections", () => {
@@ -74,5 +80,15 @@ describe("useConnections", () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBe("Failed to load connections");
+    expect(redirectToLogin).not.toHaveBeenCalled();
+  });
+
+  it("redirects to login when the session expired", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 401 })));
+
+    const { result } = renderHook(() => useConnections("AI"));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(redirectToLogin).toHaveBeenCalled();
   });
 });

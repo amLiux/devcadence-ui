@@ -44,7 +44,7 @@ export default function AIPage() {
       setContexts(c ?? []);
       setMemories(m ?? []);
     };
-    loadAll();
+    loadAll().catch(() => {});
   }, [hasAIConnection, request, setPersonas, setPrompts, setContexts, setMemories]);
 
   if (loading) {

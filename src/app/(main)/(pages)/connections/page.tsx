@@ -23,9 +23,11 @@ export default function ConnectionsPage() {
   const { setOpen, setClose } = useModal();
 
   useEffect(() => {
-    request<Connection[]>({ endpoint: "/api/connections" }).then((data) => {
-      if (data) setConnections(data);
-    });
+    request<Connection[]>({ endpoint: "/api/connections" })
+      .then((data) => {
+        if (data) setConnections(data);
+      })
+      .catch(() => {});
   }, [request]);
 
   const handleCreate = async (data: ConnectionData) => {
