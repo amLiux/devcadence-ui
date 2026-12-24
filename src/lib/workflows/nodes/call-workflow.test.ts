@@ -1,22 +1,29 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { handleCallWorkflow } from "./call-workflow";
 
-function mockExecuteSubWorkflow(response: unknown, ok = true) {
-  const fetchMock = vi.fn().mockResolvedValue({
-    ok,
-    statusText: ok ? "OK" : "Bad Request",
-    json: async () => response,
-  });
-  vi.stubGlobal("fetch", fetchMock);
-  return fetchMock;
+const mocks = vi.hoisted(() => ({ executeSubWorkflow: vi.fn() }));
+
+vi.mock("@/lib/workflows/execute-sub-workflow", () => ({
+  executeSubWorkflow: mocks.executeSubWorkflow,
+}));
+
+function mockExecuteSubWorkflow(response: unknown) {
+  mocks.executeSubWorkflow.mockResolvedValue(response);
+  return mocks.executeSubWorkflow;
+}
+
+function okResponse(output: unknown) {
+  return { success: true, status: 200, output, runId: "run-1", debugLogs: [] };
 }
 
 beforeEach(() => {
+  mocks.executeSubWorkflow.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("handleCallWorkflow", () => {
@@ -25,10 +32,13 @@ describe("handleCallWorkflow", () => {
 
     expect(result.success).toBe(false);
     expect(result.message).toContain("No workflow selected");
+    expect(mocks.executeSubWorkflow).not.toHaveBeenCalled();
   });
 
-  it("parses a valid JSON input and forwards it as-is", async () => {
-    const fetchMock = mockExecuteSubWorkflow({ output: { ok: true } });
+  it("parses a valid JSON input and forwards it as-is in-process", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    mockExecuteSubWorkflow(okResponse({ ok: true }));
 
     const result = await handleCallWorkflow({
       workflowId: "wf-sub",
@@ -37,16 +47,15 @@ describe("handleCallWorkflow", () => {
 
     expect(result.success).toBe(true);
     expect(result.logs).toEqual([]);
-
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body).toEqual({
+    expect(mocks.executeSubWorkflow).toHaveBeenCalledWith({
       workflowId: "wf-sub",
       input: { message: "hi", count: 2 },
     });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("warns and passes the raw text as `data` when the input is not JSON", async () => {
-    const fetchMock = mockExecuteSubWorkflow({ output: null });
+    mockExecuteSubWorkflow(okResponse(null));
     const raw = '{\nmessage: "No vulnerabilities found"}}\n}';
 
     const result = await handleCallWorkflow({ workflowId: "wf-sub", input: raw });
@@ -55,13 +64,14 @@ describe("handleCallWorkflow", () => {
     expect(result.logs).toHaveLength(1);
     expect(result.logs?.[0]).toMatchObject({ type: "warning" });
     expect(result.logs?.[0].message).toMatch(/not valid JSON/i);
-
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.input).toEqual({ data: raw });
+    expect(mocks.executeSubWorkflow).toHaveBeenCalledWith({
+      workflowId: "wf-sub",
+      input: { data: raw },
+    });
   });
 
-  it("keeps the warning when the sub-workflow fails", async () => {
-    mockExecuteSubWorkflow({ error: "Workflow not found" }, false);
+  it("keeps the warning when the sub-workflow cannot be loaded", async () => {
+    mockExecuteSubWorkflow({ success: false, status: 404, error: "Workflow not found" });
 
     const result = await handleCallWorkflow({
       workflowId: "wf-sub",
@@ -70,11 +80,12 @@ describe("handleCallWorkflow", () => {
 
     expect(result.success).toBe(false);
     expect(result.message).toContain("Workflow not found");
+    expect(result.logs).toHaveLength(1);
     expect(result.logs?.[0]).toMatchObject({ type: "warning" });
   });
 
   it("returns the sub-workflow output", async () => {
-    mockExecuteSubWorkflow({ output: { message: "done" } });
+    mockExecuteSubWorkflow(okResponse({ message: "done" }));
 
     const result = await handleCallWorkflow({ workflowId: "wf-sub", input: "{}" });
 
@@ -86,8 +97,10 @@ describe("handleCallWorkflow failure propagation", () => {
   it("fails the node when the child reports a failed run", async () => {
     mockExecuteSubWorkflow({
       success: false,
+      status: 200,
       error: "Send Slack Message: channel_not_found",
       runId: "run-9",
+      debugLogs: [],
     });
 
     const result = await handleCallWorkflow({ workflowId: "wf-sub", input: "{}" });
@@ -100,7 +113,7 @@ describe("handleCallWorkflow failure propagation", () => {
 
 describe("handleCallWorkflow unsafe ids", () => {
   it("warns when an input id is a bare large number", async () => {
-    mockExecuteSubWorkflow({ success: true, output: null });
+    mockExecuteSubWorkflow(okResponse(null));
 
     const result = await handleCallWorkflow({
       workflowId: "wf-sub",

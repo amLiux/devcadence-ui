@@ -1,4 +1,5 @@
 export { handleTransformData } from "./transform-data";
+export { handleRunJavaScript } from "./run-javascript";
 export { handleConditional } from "./conditional";
 export { handleHttpRequest } from "./http-request";
 export { handleRetryLoop } from "./retry-loop";

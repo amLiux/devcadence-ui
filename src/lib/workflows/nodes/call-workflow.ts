@@ -41,40 +41,26 @@ export async function handleCallWorkflow(
     });
   }
 
-  const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/workflows/execute-sub-workflow`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      workflowId,
-      input: inputData,
-    }),
-  });
+  // Lazy import breaks the handler -> executor -> run-graph -> execute-node cycle.
+  const { executeSubWorkflow } = await import("@/lib/workflows/execute-sub-workflow");
+  const result = await executeSubWorkflow({ workflowId, input: inputData });
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Unknown error" }));
-    return {
-      success: false,
-      message: `Sub-workflow failed: ${error.error || response.statusText}`,
-      logs,
-    };
-  }
-
-  const result = await response.json();
-
-  if (result.success === false) {
+  if (!result.success) {
     const message = `Sub-workflow failed: ${result.error || "unknown error"}`;
-    logs.push({
-      type: "error",
-      message: result.runId ? `${message} (run ${result.runId})` : message,
-      timestamp: new Date().toISOString(),
-    });
+    if (result.runId) {
+      logs.push({
+        type: "error",
+        message: `${message} (run ${result.runId})`,
+        timestamp: new Date().toISOString(),
+      });
+    }
     return { success: false, message, logs };
   }
 
   return {
     success: true,
     message: `Called workflow "${workflowId}" successfully`,
-    data: result.output ?? result,
+    data: result.output ?? null,
     logs,
   };
 }

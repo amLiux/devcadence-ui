@@ -5,6 +5,7 @@ import {
   buildAncestorChain,
   outputsFromContext,
   evaluateExpression,
+  evaluateCode,
   resolveTemplateVariables,
   resolveTemplates,
   wrapTransformOutput,
@@ -140,6 +141,29 @@ describe("evaluateExpression", () => {
 
   it("throws on invalid expressions", () => {
     expect(() => evaluateExpression("this is not js", {})).toThrow();
+  });
+});
+
+describe("evaluateCode", () => {
+  it("runs a multi-statement function body and returns its value", () => {
+    const code = "const doubled = previousStep.a * 2;\nreturn doubled + 1;";
+    expect(evaluateCode(code, { previousStep: { a: 4 } })).toBe(9);
+  });
+
+  it("exposes named inputs as top-level bindings", () => {
+    expect(evaluateCode("return total + 5;", { total: 10 })).toBe(15);
+  });
+
+  it("allows local declarations to shadow named inputs", () => {
+    expect(evaluateCode("const total = 4;\nreturn total;", { total: 10 })).toBe(4);
+  });
+
+  it("binds non-object input as previousStep", () => {
+    expect(evaluateCode("return previousStep.length;", "abc")).toBe(3);
+  });
+
+  it("throws on invalid code", () => {
+    expect(() => evaluateCode("return (", {})).toThrow();
   });
 });
 

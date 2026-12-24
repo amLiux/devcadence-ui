@@ -7,6 +7,7 @@ import {
   ConditionalSettings,
 } from "./expression-nodes";
 import { HttpRequestSettings } from "./http-request";
+import { RunJavaScriptSettings } from "./run-javascript";
 import {
   ListenCommitsSettings,
   ListenPRsSettings,
@@ -59,6 +60,7 @@ const SETTINGS_REGISTRY: Record<string, React.FC<NodeSettingsProps & { parentOut
   "Request Review": RequestReviewSettings,
   "HTTP Request": HttpRequestSettings,
   "Transform Data": TransformDataSettings,
+  "Run JavaScript": RunJavaScriptSettings,
   Conditional: ConditionalSettings,
   "PostgreSQL Query": PostgresQuerySettings,
   "PostgreSQL Insert": PostgresInsertSettings,

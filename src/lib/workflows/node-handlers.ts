@@ -1,6 +1,7 @@
 import type { ContextStep } from "@/lib/workflow-context";
 import {
   handleTransformData,
+  handleRunJavaScript,
   handleConditional,
   handleHttpRequest,
   handlePostgresQuery,
@@ -49,6 +50,7 @@ export type NodeHandler = (
 export const TITLE_HANDLERS: Record<string, NodeHandler> = {
   Conditional: handleConditional,
   "Transform Data": handleTransformData,
+  "Run JavaScript": handleRunJavaScript,
   "Build JSON": handleBuildJson,
   "Retry Loop": handleRetryLoop,
   "For Each": handleForEach,
