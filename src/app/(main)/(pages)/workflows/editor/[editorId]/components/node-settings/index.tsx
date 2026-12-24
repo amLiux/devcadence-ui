@@ -7,6 +7,7 @@ import {
   ConditionalSettings,
 } from "./expression-nodes";
 import { HttpRequestSettings } from "./http-request";
+import { FetchRssFeedSettings } from "./rss";
 import {
   ListenCommitsSettings,
   ListenPRsSettings,
@@ -58,6 +59,7 @@ const SETTINGS_REGISTRY: Record<string, React.FC<NodeSettingsProps & { parentOut
   "Add Label": AddLabelSettings,
   "Request Review": RequestReviewSettings,
   "HTTP Request": HttpRequestSettings,
+  "Fetch RSS Feed": FetchRssFeedSettings,
   "Transform Data": TransformDataSettings,
   Conditional: ConditionalSettings,
   "PostgreSQL Query": PostgresQuerySettings,

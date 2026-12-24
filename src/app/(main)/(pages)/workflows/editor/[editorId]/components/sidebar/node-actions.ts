@@ -37,6 +37,12 @@ export const actionNodes: NodeCardDef[] = [
   },
   {
     type: "Action",
+    title: "Fetch RSS Feed",
+    description: "Fetch and merge items from RSS or Atom feeds",
+    category: "Core",
+  },
+  {
+    type: "Action",
     title: "Transform Data",
     description: "Map, filter, or transform data",
     category: "Core",

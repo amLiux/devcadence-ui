@@ -22,6 +22,7 @@ import {
   LogIn,
   LogOut,
   RotateCcw,
+  Rss,
   Shield,
   Calendar,
   MessageSquare,
@@ -38,7 +39,7 @@ import {
 import { useDocsProgress } from "@/hooks/use-tutorial-progress";
 
 type NodeCategory = "Triggers" | "Actions" | "Security";
-type NodeProvider = "None" | "GitHub" | "PostgreSQL" | "AI" | "SMTP" | "Discord" | "Webhook" | "Sub-workflow" | "Security" | "Google";
+type NodeProvider = "None" | "GitHub" | "PostgreSQL" | "AI" | "SMTP" | "Discord" | "Webhook" | "Sub-workflow" | "Security" | "Google" | "RSS";
 
 interface NodeDoc {
   title: string;
@@ -200,6 +201,23 @@ const NODE_DOCS: NodeDoc[] = [
     ],
     category: "Actions",
     provider: "None",
+  },
+  {
+    title: "Fetch RSS Feed",
+    icon: <Rss className="h-4 w-4 text-orange-500" />,
+    color: "border-orange-500/30",
+    description: "Fetches one or more RSS 2.0 or Atom feeds and returns merged items sorted newest first, deduplicated by link. A failed feed returns a warning without failing the run when other feeds succeed.",
+    requires: "None",
+    settings: [
+      { key: "urls", desc: "One RSS or Atom feed URL per line. Supports {{expression}} templates." },
+      { key: "maxItems", desc: "Optional cap after merging and deduplicating. 1–200, default 50." },
+    ],
+    examples: [
+      "Schedule → Fetch RSS Feed → Transform Data (filter last 24h) → AI Prompt → Send Gmail",
+      "previousStep.items.slice(0, 10).map(i => `- ${i.title}: ${i.link}`).join('\\n')",
+    ],
+    category: "Actions",
+    provider: "RSS",
   },
   {
     title: "Transform Data",
@@ -820,7 +838,7 @@ const NODE_DOCS: NodeDoc[] = [
 
 type ProviderFilter = NodeProvider | "All";
 
-const PROVIDERS: ProviderFilter[] = ["All", "None", "GitHub", "PostgreSQL", "AI", "SMTP", "Discord", "Google", "Webhook", "Sub-workflow", "Security"];
+const PROVIDERS: ProviderFilter[] = ["All", "None", "GitHub", "PostgreSQL", "AI", "SMTP", "Discord", "Google", "RSS", "Webhook", "Sub-workflow", "Security"];
 
 function NodeDocCard({ doc }: { doc: NodeDoc }) {
   const [open, setOpen] = useState(false);

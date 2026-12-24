@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { runGraph, type SeedContext, type SeedResult } from "./run-graph";
-import type { EditorNode, EditorEdge, NodeDebugLog } from "@/lib/types";
+import type { EditorNode, EditorEdge, NodeDebugLog, WorkflowContext } from "@/lib/types";
 
 const now = () => new Date().toISOString();
 
@@ -166,13 +167,14 @@ export async function runTestWorkflowStream({
     onStep: (debugLog) => enqueue({ type: "step", step: debugLog }),
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const fullContext: Record<string, any> = {};
+  const fullContext: WorkflowContext = {};
   for (const [nodeId, output] of state.nodeOutputs) {
     const node = nodes.find((item) => item.id === nodeId);
     fullContext[nodeId] = {
       name: node?.data.title ?? "Unknown",
-      ...output,
+      output: output.data,
+      success: output.success,
+      error: output.error,
     };
   }
 
@@ -183,7 +185,7 @@ export async function runTestWorkflowStream({
     data: {
       status: allPassed ? "success" : "error",
       finishedAt: new Date().toISOString(),
-      nodeOutputs: fullContext,
+      nodeOutputs: fullContext as unknown as Prisma.InputJsonValue,
       error: allPassed
         ? null
         : `${state.stepResults.filter((result) => !result.success).length} node(s) failed`,
