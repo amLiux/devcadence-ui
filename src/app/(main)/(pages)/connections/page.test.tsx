@@ -1,7 +1,12 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { redirectToLogin } from "@/lib/auth/session-client";
 import ConnectionsPage from "./page";
+
+vi.mock("@/lib/auth/session-client", () => ({
+  redirectToLogin: vi.fn(() => true),
+}));
 
 const slackConnection = {
   id: "conn-1",
@@ -29,6 +34,10 @@ function mockFetch(testResult: unknown) {
 }
 
 describe("ConnectionsPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -68,5 +77,16 @@ describe("ConnectionsPage", () => {
     await userEvent.click(await screen.findByRole("button", { name: /test team slack/i }));
 
     expect(await screen.findByText("Slack: invalid_auth")).toBeInTheDocument();
+  });
+
+  it("redirects to login when the session expired instead of leaving a rejection", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 })),
+    );
+
+    render(<ConnectionsPage />);
+
+    await waitFor(() => expect(redirectToLogin).toHaveBeenCalled());
   });
 });

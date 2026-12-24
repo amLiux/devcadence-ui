@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { redirectToLogin } from "@/lib/auth/session-client";
 import type { Connection, ConnectionType } from "@/lib/types";
 
 interface CacheEntry {
@@ -18,6 +19,7 @@ function cacheKey(type?: ConnectionType): string {
 async function load(type?: ConnectionType): Promise<Connection[]> {
   const url = type ? `/api/connections?type=${encodeURIComponent(type)}` : "/api/connections";
   const response = await fetch(url);
+  if (response.status === 401) redirectToLogin();
   if (!response.ok) throw new Error("Failed to load connections");
   return (await response.json()) as Connection[];
 }

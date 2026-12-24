@@ -25,6 +25,7 @@ describe("loginErrorMessage", () => {
 describe("isLoginErrorCode", () => {
   it("accepts known codes and rejects anything else", () => {
     expect(isLoginErrorCode("invalid")).toBe(true);
+    expect(isLoginErrorCode("expired")).toBe(true);
     expect(isLoginErrorCode("does-not-exist")).toBe(false);
     expect(isLoginErrorCode("")).toBe(false);
   });

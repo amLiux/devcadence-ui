@@ -17,13 +17,15 @@ export default function EditorPage() {
 
   useEffect(() => {
     if (params.editorId) {
-      request<Workflow>({ endpoint: `/api/workflows/${params.editorId}` }).then((data) => {
-        if (data) {
-          setWorkflow(data);
-        } else {
-          router.push("/workflows");
-        }
-      });
+      request<Workflow>({ endpoint: `/api/workflows/${params.editorId}` })
+        .then((data) => {
+          if (data) {
+            setWorkflow(data);
+          } else {
+            router.push("/workflows");
+          }
+        })
+        .catch(() => {});
     }
   }, [params.editorId, request, router]);
 

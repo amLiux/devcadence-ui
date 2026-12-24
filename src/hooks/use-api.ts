@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { redirectToLogin } from "@/lib/auth/session-client";
 import type { RequestOptions } from "@/lib/types";
 
 interface ApiState {
@@ -20,6 +21,9 @@ export function useApi() {
           headers: { "Content-Type": "application/json" },
           body: data ? JSON.stringify(data) : undefined,
         });
+        if (res.status === 401) {
+          redirectToLogin();
+        }
         if (!res.ok) {
           const err = (await res.json().catch(() => ({ error: "Request failed" }))) as {
             error?: string;
