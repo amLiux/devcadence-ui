@@ -146,32 +146,31 @@ function jobData(workflowId: string, trigger: TriggerConfig): Record<string, unk
 }
 
 export async function registerSchedule(name: string, workflowId: string, trigger: TriggerConfig): Promise<void> {
-  const existing = await getQueue().getRepeatableJobs();
-  const already = existing.some((j) => j.name === name && j.pattern === trigger.cron);
+  const queue = getQueue();
+  const existing = await queue.getJobSchedulers();
+  const already = existing.some((scheduler) => scheduler.key === name && scheduler.pattern === trigger.cron);
   if (already) return;
 
-  await getQueue().add(
+  await queue.upsertJobScheduler(
     name,
-    jobData(workflowId, trigger),
-    {
-      repeat: { pattern: trigger.cron },
-    },
+    { pattern: trigger.cron },
+    { name, data: jobData(workflowId, trigger) },
   );
 }
 
 export async function unregisterSchedule(workflowId: string): Promise<void> {
-  const existing = await getQueue().getRepeatableJobs();
-  for (const job of existing) {
-    if (!job.name) continue;
+  const queue = getQueue();
+  const existing = await queue.getJobSchedulers();
+  for (const scheduler of existing) {
+    const key = scheduler.key;
+    if (!key) continue;
     if (
-      job.name === workflowId ||
-      job.name.startsWith(`discord-listen:${workflowId}:`) ||
-      job.name.startsWith(`gmail-listen:${workflowId}:`) ||
-      job.name.startsWith(`calendar-listen:${workflowId}:`)
+      key === workflowId ||
+      key.startsWith(`discord-listen:${workflowId}:`) ||
+      key.startsWith(`gmail-listen:${workflowId}:`) ||
+      key.startsWith(`calendar-listen:${workflowId}:`)
     ) {
-      if (job.pattern) {
-        await getQueue().removeRepeatable(job.name, { pattern: job.pattern });
-      }
+      await queue.removeJobScheduler(key);
     }
   }
 }
@@ -192,14 +191,14 @@ export async function syncSchedules(): Promise<void> {
     }
   }
 
-  const existing = await getQueue().getRepeatableJobs();
-  for (const job of existing) {
-    if (!job.name) continue;
-    const wanted = desired.get(job.name);
-    if (!wanted || job.pattern !== wanted.cron) {
-      if (job.pattern) {
-        await getQueue().removeRepeatable(job.name, { pattern: job.pattern });
-      }
+  const queue = getQueue();
+  const existing = await queue.getJobSchedulers();
+  for (const scheduler of existing) {
+    const key = scheduler.key;
+    if (!key) continue;
+    const wanted = desired.get(key);
+    if (!wanted || scheduler.pattern !== wanted.cron) {
+      await queue.removeJobScheduler(key);
     }
   }
 
