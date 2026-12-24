@@ -17,6 +17,7 @@ import {
   LogIn,
   LogOut,
   Mail,
+  Rss,
   Shield,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +40,7 @@ const iconMap: Record<string, React.ReactNode> = {
   Slack: <Image src="/slack.png" alt="Slack" width={20} height={20} className="object-contain" />,
   Security: <Shield className="h-5 w-5 text-emerald-500" />,
   "Scan Dependencies": <Shield className="h-5 w-5 text-emerald-500" />,
+  "Fetch RSS Feed": <Rss className="h-5 w-5 text-orange-500" />,
   Discord: <Image src="/discord.png" alt="Discord" width={20} height={20} className="object-contain" />,
   "Send Discord Message": (
     <Image src="/discord.png" alt="Discord" width={20} height={20} className="object-contain" />

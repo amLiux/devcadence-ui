@@ -89,6 +89,30 @@ describe("summarizeNode — HTTP Request", () => {
   });
 });
 
+describe("summarizeNode — Fetch RSS Feed", () => {
+  it("shows the first feed host and the number of extra feeds", () => {
+    expect(
+      summarizeNode(
+        { urls: "https://www.example.com/feed.xml\nhttps://news.ycombinator.com/rss" },
+        "Fetch RSS Feed",
+      ),
+    ).toBe("example.com +1");
+    expect(summarizeNode({ urls: "https://example.com/feed.xml" }, "Fetch RSS Feed")).toBe(
+      "example.com",
+    );
+  });
+
+  it("appends the output name and returns null without feeds", () => {
+    expect(
+      summarizeNode(
+        { urls: "https://example.com/feed.xml", outputName: "feeds" },
+        "Fetch RSS Feed",
+      ),
+    ).toBe("example.com → feeds");
+    expect(summarizeNode({ urls: "  \n " }, "Fetch RSS Feed")).toBeNull();
+  });
+});
+
 describe("summarizeNode — For Each", () => {
   it("shows the target workflow and the item limit", () => {
     expect(

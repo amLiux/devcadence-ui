@@ -42,7 +42,7 @@ function buildResultLogs(
   result: NodeHandlerResult,
   inputSnapshot: unknown,
 ): LogEntry[] {
-  if (result.logs) return [...result.logs];
+  if (result.logs && result.logs.length > 0) return [...result.logs];
 
   const logs: LogEntry[] = [
     { type: "info", message: `Starting ${title}...`, timestamp: now() },

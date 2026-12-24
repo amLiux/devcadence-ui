@@ -69,6 +69,23 @@ function formatCron(value: string): string | null {
   }
 }
 
+/** Shows the host of the first configured feed, plus a count of the rest. */
+function feedSummary(meta: Meta): string | null {
+  const lines = (meta.urls || meta.url || "")
+    .split(/\r?\n/)
+    .map((line) => collapse(line))
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+  let host = lines[0];
+  try {
+    host = new URL(lines[0]).hostname.replace(/^www\./, "");
+  } catch {
+    // Keep the raw value when it is not a valid URL (e.g. unresolved template).
+  }
+  const extra = lines.length > 1 ? ` +${lines.length - 1}` : "";
+  return `${host}${extra}`;
+}
+
 /** Shows the target repository, optionally followed by a detail. */
 function repoSummary(meta: Meta, detail?: string | null): string | null {
   const repo = collapse(meta.repo);
@@ -130,6 +147,8 @@ const SUMMARIZERS: Record<string, Summarizer> = {
     if (!url) return null;
     return `${(meta.method || "GET").toUpperCase()} ${url}`;
   },
+
+  "Fetch RSS Feed": (meta) => withOutput(feedSummary(meta), meta),
 
   "Send Slack Message": (meta) => {
     const channel = formatSlackChannel(meta.channel);
